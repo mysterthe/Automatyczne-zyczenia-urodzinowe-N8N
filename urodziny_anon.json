@@ -1,0 +1,449 @@
+{
+  "name": "urodziny",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 14 19 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "822e440e-0f1b-45ec-a05c-2e3c72c3915a",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "urodziny",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "klienci",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "0aa72576-e555-4a6d-871c-20c02d76a710",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENTIALS_ID_1",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1d16a29-5268-4998-99a6-9e98dc67b7c1",
+              "name": "birthDay",
+              "value": "=={{ $json.pesel.slice(4,6) }}",
+              "type": "string"
+            },
+            {
+              "id": "21a84aa9-11ba-476b-a241-63c220003c23",
+              "name": "birthMonth",
+              "value": "=={{ Number($json.pesel.slice(2,4)) > 12 \n    ? Number($json.pesel.slice(2,4)) - 20 \n    : Number($json.pesel.slice(2,4)) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        416,
+        0
+      ],
+      "id": "136aae83-2cd3-448d-bf84-99245b58118e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7f9f99f0-351e-4585-bd92-f2acefac9425"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "b6356541-974a-4f8d-8d9a-6ec0a09c7704",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a318e383-9526-486a-ba47-0f0a8bc28bef",
+              "leftValue": "={{ $('Edit Fields').item.json.birthDay }}",
+              "rightValue": "=={{ $now.format('dd') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "766327e3-763b-450f-832b-e730d45679bf",
+              "leftValue": "={{ $json.birthMonth }}",
+              "rightValue": "=={{ $now.format('M') }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        992,
+        -160
+      ],
+      "id": "1f32a97c-5edf-448f-8b38-7c649dfca5b1",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row(s) in sheet').item.json.email }}",
+        "subject": "Sto lat",
+        "message": "=<!DOCTYPE html>\n<html lang=\"pl\">\n<head>\n<meta charset=\"UTF-8\" />\n<title>Mail</title>\n<style>\n  body {\n    font-family: Arial, sans-serif;\n    color: #0A154D;\n    line-height: 1.5;\n    margin: 20px;\n  }\n  a {\n    color: #113a95;\n    text-decoration: none;\n  }\n  a:hover {\n    text-decoration: underline;\n  }\n</style>\n</head>\n<body>\n\n<p>Cześć {{ $('Get row(s) in sheet').item.json['imię'] }},</p>\n\n<p>\n{{ $json.content }}\n\n\n \n<p>Pozdrawiam</p>\n\n<p>Jan Kowalski</p>\n\n<p>Właściciel firmy<br />\n\nEkspert ds. finansowania firm / Oddział Trójmiasto</p>\n\n<p style=\"margin:5px 0;\"><strong>📞</strong> +48 600 000 001</p>\n<p style=\"margin:5px 0;\"><strong>📞</strong> +48 600 000 002 Biuro</p>\n<p style=\"margin:5px 0;\">✉ <a href=\"mailto:REDACTED@EMAIL.COM\">REDACTED@EMAIL.COM</a></p>\n\n<p>Kalendarz możliwych spotkań >>> <a href=\"https://docs.google.com/spreadsheets/d/XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX/edit?gid=0#gid=0\">Kliknij TUTAJ</a></p>\n\n\n\n\n\n\n\n<hr style=\"border:none; border-top:1px solid #ccc; margin-top:30px; margin-bottom:20px;\" />\n\n<table role=\"presentation\" style=\"width:100%; max-width:600px; border-collapse:collapse; color:#0A154D; font-size:14px;\">\n  <tr>\n    <td style=\"vertical-align:top;\">\n      <img src=\"https://drive.google.com/uc?export=view&id=ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\" alt=\"Jan Kowalski\" style=\"width:500px; border-radius:4px; display:block;\" />\n    </td>\n  </tr>\n</table>\n\n<div style=\"max-width:500px; color:#0A154D; font-size:14px; margin-top:20px;\">\n  \n  <p>\n    Większość moich Klientów pochodzi z polecenia.<br />\n    Jeżeli jesteście Państwo usatysfakcjonowani moimi usługami, bardzo proszę o polecanie mnie swoim znajomym.\n  </p>\n\n\n\n  <p style=\"font-size:11px; color:#666666; margin-top:30px; line-height:1.3;\">\n    Niniejsza wiadomość może zawierać poufną i prawnie zastrzeżoną korespondencję między naszą Firmą i Klientem. Jeżeli nie jesteście Państwo jej adresatem informujemy, że otrzymali ją Państwo omyłkowo oraz, że przeglądanie, rozpowszechnianie lub kopiowanie jest zabronione. W przypadku omyłkowego otrzymania niniejszej wiadomości, prosimy o niezwłoczne powiadomienie o tym nadawcy i wykasowanie oryginału.\n  </p>\n</div>\n\n</body>\n</html>\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2464,
+        -480
+      ],
+      "id": "9e0f63d0-850e-403a-8b20-338b526d1a51",
+      "name": "Send a message",
+      "webhookId": "fd7826ff-ecd0-4846-b0b1-cbb863973939",
+      "executeOnce": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CREDENTIALS_ID_2",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "raport kto dostał maila z numerem telfonu na gmail, oraz wysyłanie maila na podstawie wzrou , treść na mailu\nREDACTED@EMAIL.COM",
+        "width": 288
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        256,
+        -768
+      ],
+      "typeVersion": 1,
+      "id": "a3959177-3098-441e-989f-7ce45b41f390",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "sendTo": "REDACTED@EMAIL.COM",
+        "subject": "=Raport dzienny wysłanych wiadomości {{ $now.format('dd.MM.yyyy') }}",
+        "emailType": "text",
+        "message": "=Cześć!\n\nOto podsumowanie dzisiejszych wysłanych wiadomości urodzinowych:\n\nLista osób:\n{{ $json.imię.map((imie, index) => \"✅ \" + imie + \" \" + $json.nazwisko[index] + \" (\" + $json.email[index] + \")\").join('\\n') }}\n\nŁącznie wysłano: {{ $json.imię.length }} wiadomości.\n\n\n",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3568,
+        -448
+      ],
+      "id": "9c8accb1-3867-4a8f-9cf4-4767fed68492",
+      "name": "Send a message1",
+      "webhookId": "24faf62f-fae5-4f3a-acc8-864a14c3f875",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "CREDENTIALS_ID_2",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "=imię"
+            },
+            {
+              "fieldToAggregate": "nazwisko"
+            },
+            {
+              "fieldToAggregate": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3104,
+        -448
+      ],
+      "id": "ca00f8ea-e90d-4c79-8f70-c46621f85962",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "50e96a6d-7c7b-4aca-aecd-5f951e127315",
+              "name": "imię",
+              "value": "={{ $('Get row(s) in sheet').item.json['imię'] }}",
+              "type": "string"
+            },
+            {
+              "id": "7b872f06-6d32-4487-ba30-5b9e1dbb99e8",
+              "name": "nazwisko",
+              "value": "={{ $('Get row(s) in sheet').item.json.nazwisko }}",
+              "type": "string"
+            },
+            {
+              "id": "a9e0903a-864e-436f-b010-3c5c1b29e90f",
+              "name": "email",
+              "value": "={{ $('Get row(s) in sheet').item.json.email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2784,
+        -464
+      ],
+      "id": "39c5d54d-8f92-44bc-8265-3bb84e8a96c9",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "https://docs.google.com/document/d/YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY/edit?tab=t.0"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1776,
+        -256
+      ],
+      "id": "433fb510-378d-492f-802a-f00a6361ff95",
+      "name": "Get a document",
+      "alwaysOutputData": false,
+      "executeOnce": false,
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "CREDENTIALS_ID_3",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "google sheets\ngoogle calendar\ngoogle docs\ngmail"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1168,
+        -848
+      ],
+      "typeVersion": 1,
+      "id": "a2b63d11-c9d2-4fed-97f7-564f8864317e",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get a document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Warsaw",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "78591461-520f-4c32-8b38-a5d5478adf8d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d0d2db062eb1953b0a90bfb9c41e308fb61a22be262182892f142929f3328908"
+  },
+  "id": "KXXvlzohpWqQqafeNg7en",
+  "tags": []
+}
